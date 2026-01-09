@@ -67,8 +67,9 @@ Add the following to your Home Assistant `secrets.yaml` (usually in `/config/sec
 ```yaml
 # Buienradar Weather Station secrets
 # Get your coordinates from Google Maps or any GPS app
-buienradar_latitude: "52.0544"
-buienradar_longitude: "4.2761"
+# Example bellow is for Amsterdam, this only works for NL or BE.
+buienradar_latitude: "52.37"
+buienradar_longitude: "4.29"
 ```
 
 ### Step 3: Configure Home Assistant
@@ -144,7 +145,7 @@ dns1: "192.168.1.1"
 │                                     │ Visibility:   25.8 km       │ │
 │  Precip Now: 0.0 mm/h               │ Humidity:     89%           │ │
 │  Precip 2hr: 0.0 mm                 │ Wind:         13.7 km/h     │ │
-│  Rain Next: No rain in next 2hrs 😊 │ Wind Force:   3 Bft         │ │
+│  Rain Next: No rain in next 2hrs    │ Wind Force:   3 Bft         │ │
 │                                     │ Wind Dir:     ZZW           │ │
 │  Tomorrow (Fri)                     │ Wind Brng:    195°          │ │
 │  Heavily clouded with rain          └─────────────────────────────┘ │
