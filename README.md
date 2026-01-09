@@ -1,4 +1,6 @@
 # XIAO 7.5" ePaper Weather Dashboard
+TL;DR is no more free version for AccuWeather Service. Integration dead unless you want to pay for it (developer API)
+Keeping the brach as it can be used with subscription to AccuWeather ... 
 
 A weather dashboard for the Seeed Studio XIAO 7.5" ePaper Panel, integrating with Home Assistant and AccuWeather to display real-time weather data and 5-day forecasts.
 
