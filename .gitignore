@@ -1,0 +1,35 @@
+# Secrets files - NEVER commit these!
+secrets.yaml
+**/secrets.yaml
+
+# ESPHome build artifacts
+.esphome/
+**/.esphome/
+
+# Home Assistant database and logs
+*.db
+*.log
+home-assistant.log*
+home-assistant_v2.db*
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+*.so
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Backup files
+*.bak
+*.backup

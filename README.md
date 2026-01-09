@@ -1,228 +1,340 @@
-# XIAO 7.5" ePaper Weather Dashboard
+# E-Paper Weather Station with Buienradar
 
-A weather dashboard for the Seeed Studio XIAO 7.5" ePaper Panel, integrating with Home Assistant and AccuWeather to display real-time weather data and 5-day forecasts.
+A battery-powered e-paper weather display using ESPHome and Home Assistant with Buienradar integration (Dutch weather service).
 
-![Weather Dashboard](images/dashboard-preview.jpg) 
+![Weather Station](./images/dashboard-preview.jpg)
 
 ## Features
 
-- **Real-time Weather Display**
-  - Large current temperature display
-  - Current weather conditions with detailed description
-  - High/Low temperatures for today
-  
-- **Comprehensive Weather Data**
-  - Air Quality index
-  - Sun hours for the day
-  - Precipitation amount
-  - Humidity percentage
-  - Atmospheric pressure
-  - Wind speed and direction
-  - UV Index
-  - Cloud coverage and ceiling height
-
-- **5-Day Weather Forecast**
-  - Daily high/low temperatures
-  - Weather condition icons (sunny, cloudy, rainy, etc.)
-
-- **Smart Power Management**
-  - Dynamic refresh schedule:
-    - Update every 15 minutes between 6 AM and 10 AM
-    - Update every hour from 10 AM to midnight
-    - Sleep mode from midnight to 6 AM
-  - Optimized for 2000mAh battery (3+ months battery life...this is still to be check, but i would not expect to last more 1 month. But a more granular schedule is possible like having more sleep when nobody is arround.)
+- **7.5" E-Paper Display** - Low power consumption, excellent readability
+- **Current Weather** - Temperature, humidity, pressure, wind, visibility
+- **Rain Forecast** - Next 2-hour precipitation with start/end times from Buienradar API
+- **5-Day Forecast** - Daily high/low temperatures and rain chances
+- **Smart Power Management** - Deep sleep schedule for extended battery life (~40-50 days)
+- **Fully Configurable** - All settings via Home Assistant and ESPHome
 
 ## Hardware Requirements
 
-- **Seeed Studio XIAO 7.5" ePaper Panel** (includes):
-  - XIAO ESP32-C3 microcontroller
-  - 7.5" Waveshare ePaper display (800×480 resolution)
-  - 2000mAh battery
-  - Pre-wired connections in enclosed case
-  - USB Type-C for programming
-  - purchase link:  https://www.seeedstudio.com/XIAO-7-5-ePaper-Panel-p-6416.html 
+| Component | Description |
+|-----------|-------------|
+| **MCU** | Seeed XIAO ESP32-C3 |
+| **Display** | Waveshare 7.5" E-Paper V2 (800x480, B/W) |
+| **Battery** | 2000mAh Li-ion (optional, USB powered also supported) |
+| **Enclosure** | 3D printed case (178 x 131 x 19 mm) - prebuilt by Seeed |
 
-## Software Prerequisites
+### Supported Hardware
 
-### Home Assistant
-- Home Assistant Core 2024.1 or newer
-- ESPHome add-on installed
-- AccuWeather integration configured
+- [Waveshare E-Paper ESP32 Driver Board](https://www.waveshare.com/wiki/E-Paper_ESP32_Driver_Board)
+- [Waveshare 7.5" E-Paper HAT](https://www.waveshare.com/wiki/7.5inch_e-Paper_HAT_Manual)
+- [Seeed XIAO ESP32-C3](https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/)
 
-### AccuWeather Integration
-The following AccuWeather sensors must be available in Home Assistant:
-- `weather.home` - Main weather entity
-- `sensor.home_realfeel_temperature_max_day_0` through `day_4`
-- `sensor.home_realfeel_temperature_min_day_0` through `day_4`
-- `sensor.home_hours_of_sun_day_0`
-- `sensor.home_precipitation`
-- `sensor.home_condition_day_0` - Detailed weather description
-- `sensor.home_air_quality_day_0`
-- `sensor.home_cloud_ceiling_day_0`
+## Software Requirements
+
+- **Home Assistant** (2024.x or newer recommended)
+- **ESPHome** (2024.x or newer)
+- **Buienradar Integration** (built into Home Assistant)
 
 ## Installation
 
-### 1. Home Assistant Configuration
+### Step 1: Set Up Buienradar Integration in Home Assistant
 
-Add the following to your `configuration.yaml`:
+1. Go to **Settings → Devices & Services → Add Integration**
+2. Search for "Buienradar" and add it
+3. Configure with your location (latitude/longitude)
+4. Enable the following entities:
+   - `sensor.condition`
+   - `sensor.feel_temperature`
+   - `sensor.ground_temperature`
+   - `sensor.pressure`
+   - `sensor.visibility`
+   - `sensor.humidity`
+   - `sensor.wind_speed`
+   - `sensor.wind_direction`
+   - `sensor.wind_force_1d`
+   - `sensor.precipitation_intensity`
+   - `sensor.precipitation_forecast_total`
+   - `sensor.temperature_1d` through `sensor.temperature_5d`
+   - `sensor.minimum_temperature_1d` through `sensor.minimum_temperature_5d`
+   - `sensor.condition_1d` through `sensor.condition_5d`
+   - `sensor.full_condition` and `sensor.full_condition_1d`
+   - `sensor.rainchance_1d` through `sensor.rainchance_5d`
+   - `sensor.sunchance_1d` through `sensor.sunchance_5d`
+
+### Step 2: Configure Home Assistant Secrets
+
+Add the following to your Home Assistant `secrets.yaml` (usually in `/config/secrets.yaml`):
 
 ```yaml
-sensor:
-  - platform: template
-    sensors:
-      accuweather_sensor:
-        friendly_name: "AccuWeather Display Data"
-        unique_id: "accuweather_display_sensor_v1"
-        value_template: "{{ now().strftime('%Y-%m-%d %H:%M') }}"
-        attribute_templates:
-          # Current conditions from AccuWeather
-          current_temperature: "{{ state_attr('weather.home', 'temperature') | float(0) | round(0) }}"
-          current_condition: "{{ states('weather.home') }}"
-          current_humidity: "{{ state_attr('weather.home', 'humidity') | float(0) | round(0) }}"
-          current_pressure: "{{ state_attr('weather.home', 'pressure') | float(0) | round(0) }}"
-          wind_speed: "{{ state_attr('weather.home', 'wind_speed') | float(0) | round(1) }}"
-          wind_bearing: "{{ state_attr('weather.home', 'wind_bearing') | int(0) }}"
-          uv_index: "{{ state_attr('weather.home', 'uv_index') | float(0) | round(1) }}"
-          cloud_coverage: "{{ state_attr('weather.home', 'cloud_coverage') | int(0) }}"
-          
-          # Additional sensors
-          hours_of_sun: "{{ states('sensor.home_hours_of_sun_day_0') | float(0) | round(1) }}"
-          precipitation: "{{ states('sensor.home_precipitation') | float(0) | round(1) }}"
-          today_condition_text: "{{ states('sensor.home_condition_day_0') }}"
-          air_quality: "{{ states('sensor.home_air_quality_day_0') }}"
-          cloud_ceiling: "{{ states('sensor.home_cloud_ceiling_day_0') | float(0) | round(1) }}"
-          
-          # Temperature forecasts for 5 days
-          today_high: "{{ states('sensor.home_realfeel_temperature_max_day_0') | float(0) | round(0) }}"
-          today_low: "{{ states('sensor.home_realfeel_temperature_min_day_0') | float(0) | round(0) }}"
-          # ... (continues for day1 through day4)
+# Buienradar Weather Station secrets
+# Get your coordinates from Google Maps or any GPS app
+buienradar_latitude: "52.0544"
+buienradar_longitude: "4.2761"
 ```
 
-Restart Home Assistant after adding the configuration.
+### Step 3: Configure Home Assistant
 
-### 2. ESPHome Configuration
+1. Copy the content from `homeassistant/configuration.yaml` to your Home Assistant configuration
+2. Check configuration: **Developer Tools → YAML → Check Configuration**
+3. Restart Home Assistant
 
-1. In ESPHome, create a new device configuration
-2. Copy the `xiao-seed.yaml` configuration from this repository
-3. Update the following in the configuration:
-   - WiFi credentials (or use secrets.yaml)
-   - API encryption key
-   - OTA password
+### Step 4: Verify Sensors
 
-### 3. Initial Setup
+Run this template in **Developer Tools → Template** to verify everything works:
 
-1. Connect the XIAO ePaper Panel via USB-C
-2. Open the stand to access the programming buttons
-3. Enter bootloader mode:
-   - Hold BOOT button
-   - Press RESET once while holding BOOT
-   - Release RESET, then BOOT
-   - Reconnect USB
-4. In ESPHome dashboard, click INSTALL and choose "Plug into this computer"
-5. Select the appropriate COM port
-6. Wait for the initial flash to complete (approximately 5 minutes)
+```jinja2
+{{ states('sensor.buienradar_display') }}
+current_temperature: {{ state_attr('sensor.buienradar_display', 'current_temperature') }}
+condition: {{ state_attr('sensor.buienradar_display', 'condition') }}
+rain_next: {{ state_attr('sensor.buienradar_display', 'rain_next') }}
+day1_name: {{ state_attr('sensor.buienradar_display', 'day1_name') }}
+```
 
-## Configuration Details
+### Step 5: Configure ESPHome Secrets
 
-### Display Layout
+Add the following to your ESPHome `secrets.yaml` (usually in `/config/esphome/secrets.yaml`):
 
-The 800×480 display is divided into three main sections:
+```yaml
+# WiFi credentials
+wifi_ssid: "YOUR_WIFI_SSID"
+wifi_password: "YOUR_WIFI_PASSWORD"
 
-1. **Left Section (x: 0-400)**
-   - Large current temperature
-   - Today's high/low
-   - Detailed weather description (word-wrapped, max 3 lines)
+# ESPHome API encryption key
+# Generate a new one with: openssl rand -base64 32
+api_encryption: "YOUR_API_ENCRYPTION_KEY_BASE64"
 
-2. **Right Section (x: 400-800)**
-   - Two columns of weather metrics
-   - 10 different weather parameters
+# OTA (Over-The-Air) update password
+# Generate a new one with: openssl rand -hex 16
+ota_password: "YOUR_OTA_PASSWORD_HEX"
 
-3. **Bottom Section (y: 340-480)**
-   - 5-day forecast with icons
-   - Update timestamp
+# Network configuration (static IP for faster connection)
+static_ip: "192.168.1.100"
+gateway: "192.168.1.1"
+subnet: "255.255.255.0"
+dns1: "192.168.1.1"
+```
 
-### Weather Icons
+### Step 6: Flash ESPHome
 
-The display draws custom weather icons based on conditions:
-- **Sunny**: Circle with radiating lines
-- **Cloudy**: Overlapping filled circles
-- **Partly Cloudy**: Sun partially behind cloud
-- **Rainy**: Cloud with rain drops
-- **Snowy**: Snowflake pattern
+1. Install ESPHome add-on in Home Assistant
+2. Create a new device and copy `esphome/weather-station.yaml`
+3. Flash via USB for the first time
+4. Subsequent updates can be done wirelessly (OTA)
 
-### Power Management
+## Configuration Files
 
-The display uses smart scheduling to maximize battery life:
-- More frequent updates during morning hours when weather changes rapidly
-- Reduced updates in afternoon/evening
-- Complete sleep during night hours
-- Expected battery life: 3+ months on 2000mAh battery
+```
+├── homeassistant/
+│   └── configuration.yaml    # Home Assistant config (add to your existing)
+├── esphome/
+│   └── weather-station.yaml  # ESPHome device configuration
+├── images/
+│   └── dashboard-preview.jpg # Add your photo here
+└── README.md
+```
+
+## Display Layout
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│  ┌─────────────┐                    ┌─────────────────────────────┐ │
+│  │             │                    │ Condition:    cloudy        │ │
+│  │    5°       │                    │ Feels Like:   2.1°C         │ │
+│  │             │                    │ Ground:       3.2°C         │ │
+│  └─────────────┘                    │ Pressure:     1012 hPa      │ │
+│                                     │ Visibility:   25.8 km       │ │
+│  Precip Now: 0.0 mm/h               │ Humidity:     89%           │ │
+│  Precip 2hr: 0.0 mm                 │ Wind:         13.7 km/h     │ │
+│  Rain Next: No rain in next 2hrs 😊 │ Wind Force:   3 Bft         │ │
+│                                     │ Wind Dir:     ZZW           │ │
+│  Tomorrow (Fri)                     │ Wind Brng:    195°          │ │
+│  Heavily clouded with rain          └─────────────────────────────┘ │
+│  Temp: 2°C  Low: 0°C                                                │
+│  Rain: 90%  Sun: 10%                   Sat    Sun    Mon    Tue     │
+│                                        3°/0°  -3°/-5° -6°/-13° 0°/-10° │
+│                                        90%    70%    10%    50%     │
+├─────────────────────────────────────────────────────────────────────┤
+│                                            Updated: 08/01 17:30     │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+## Power Management
+
+The device uses an intelligent sleep schedule to maximize battery life:
+
+| Time Period | Update Frequency | Purpose |
+|-------------|------------------|---------|
+| 07:30 - 09:00 | Every 15 minutes | Morning rush - frequent updates |
+| 09:00 - 23:00 | Every hour | Daytime - hourly updates |
+| 23:00 - 07:30 | Deep sleep | Night - no updates, maximum power saving |
+
+### Estimated Battery Life
+
+- **2000mAh battery**: ~40-50 days with the default schedule
+- **Continuous deep sleep**: ~3 months (manufacturer spec)
+
+### Power Optimizations Applied
+
+- CPU frequency reduced to 80MHz
+- WiFi power save mode: HIGH
+- WiFi TX power: 10dB (reduce if signal is strong)
+- UART logging disabled
+- Static IP (faster connection)
+- Fast connect (skips WiFi scan)
 
 ## Customization
 
-### Adjusting Refresh Schedule
+### Adjusting the Schedule
 
-Modify the `time` component in the ESPHome configuration:
-### Example bellow updates the data every 10 minutes from 6 AM to 3PM . Everything else outside of this is considered to be sleep.
+Edit the `enter_sleep` script in `weather-station.yaml`:
+
 ```yaml
-time:
-  - platform: homeassistant
-    id: homeassistant_time
-    on_time:
-      - seconds: 0
-        minutes: /10        # Update frequency
-        hours: 6-14       # Active hours
-        then:
-          - component.update: epaper_display
+# Change morning rush window (currently 7:30-9:00)
+if (current_minutes >= 450 && current_minutes < 540) {  # 450 = 7:30, 540 = 9:00
+  sleep_minutes = 15;  # Update every 15 minutes
+}
+
+# Change daytime window (currently 9:00-23:00)  
+else if (current_minutes >= 540 && current_minutes < 1380) {  # 540 = 9:00, 1380 = 23:00
+  sleep_minutes = 60;  # Update every hour
+}
 ```
 
-### Adding/Removing Weather Metrics
+### Adjusting WiFi Power
 
-1. Add the sensor to Home Assistant template sensor attributes
-2. Add corresponding sensor in ESPHome configuration
-3. Add display code in the lambda section
+If you have connection issues, increase TX power:
 
-### Changing Fonts
+```yaml
+wifi:
+  output_power: 15dB  # Default is 10dB, max is 20dB
+```
 
-The display uses Google Fonts (Roboto) in various sizes:
-- `font_tiny`: 16px - timestamps and small labels
-- `font_small`: 24px - weather data and labels
-- `font_medium`: 30px - section headers
-- `font_xlarge`: 185px - main temperature display
+### Display Adjustments
+
+Font sizes and positions can be adjusted in the `display:` lambda section.
 
 ## Troubleshooting
 
-### Display Not Updating
-- Check if `sensor.accuweather_sensor` exists in Home Assistant Developer Tools
-- Verify all AccuWeather sensors are available
-- Check ESPHome logs for connection issues
+### Disabling Power Management for Debugging
 
-### Wrong Data Displayed
-- Ensure AccuWeather integration is properly configured
-- Verify sensor names match your AccuWeather entity names
-- Check Home Assistant template sensor for errors
+If you need to debug or make frequent changes, disable the aggressive power management by modifying `weather-station.yaml`:
 
-### Display Flickering
-- This is normal for ePaper displays during refresh
-- Full refresh occurs every 30 partial updates
+**1. Remove or comment out the on_boot sleep script:**
+```yaml
+esphome:
+  name: weather-station
+  friendly_name: Weather Station
+  # Comment out or remove the on_boot section:
+  # on_boot:
+  #   priority: -100
+  #   then:
+  #     - wait_until:
+  #         ...
+  #     - script.execute: enter_sleep
+```
 
-### Battery Life Issues
-- Verify the refresh schedule isn't too frequent
-- Check WiFi signal strength (weak signal drains battery)
-- Ensure deep sleep is working during night hours
+**2. Enable regular display updates:**
+```yaml
+display:
+  - platform: waveshare_epaper
+    # ... other settings ...
+    update_interval: 60s  # Change from 'never' to a time interval
+```
+
+**3. Re-enable UART logging:**
+```yaml
+logger:
+  level: DEBUG  # Change from INFO to DEBUG for more details
+  # Remove or comment out: baud_rate: 0
+```
+
+**4. Reduce WiFi power saving:**
+```yaml
+wifi:
+  power_save_mode: LIGHT  # Change from HIGH to LIGHT
+  output_power: 17dB      # Increase from 10dB
+```
+
+**5. Remove or comment out the deep_sleep and script sections entirely.**
+
+After debugging, remember to restore these settings to preserve battery life!
+
+### Device won't connect
+
+- Check WiFi credentials in secrets.yaml
+- Verify static IP is not in use by another device
+- Try increasing `output_power` to 15dB or 20dB
+- Ensure Home Assistant API is accessible
+
+### Display shows old data
+
+- Check if Home Assistant is running
+- Verify Buienradar integration is working
+- Check ESPHome logs for connection errors
+
+### Rain forecast shows "No data"
+
+- Verify Buienradar REST API is accessible
+- Check your coordinates in secrets.yaml
+- Test the API URL in a browser:
+  ```
+  https://gpsgadget.buienradar.nl/data/raintext?lat=YOUR_LAT&lon=YOUR_LON
+  ```
+
+### Device keeps rebooting
+
+- Check power supply (needs stable 3.3-5V)
+- Verify battery is charged
+- Check for WiFi timeout issues
+
+### Can't flash OTA (Over-The-Air)
+
+- Device might be in deep sleep - wait for next wake cycle or power cycle
+- If debugging, disable power management first (see above)
+- Use USB flashing as fallback
+
+## API Reference
+
+### Buienradar Rain Forecast API
+
+The device uses the Buienradar precipitation API:
+
+```
+https://gpsgadget.buienradar.nl/data/raintext?lat=LATITUDE&lon=LONGITUDE
+```
+
+Response format:
+```
+000|16:05   # intensity|time
+077|16:10   # 000 = no rain, higher = more intense
+130|16:15
+...
+```
+
+Updates every 5 minutes with 2-hour forecast.
 
 ## Contributing
 
-Feel free to submit issues and enhancement requests!
+Contributions are welcome! Please:
+
+1. Fork the repository
+2. Create a feature branch
+3. Submit a pull request
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+MIT License - see [LICENSE](LICENSE) for details.
 
 ## Acknowledgments
 
-- Seeed Studio for the XIAO 7.5" ePaper Panel hardware
-- ESPHome community for the Waveshare ePaper driver
-- Home Assistant community for the platform
-- Weatherman Dashboard for ESPHome https://github.com/Madelena/esphome-weatherman-dashboard and https://community.home-assistant.io/t/use-esphome-with-e-ink-displays-to-blend-in-with-your-home-decor/435428/455
-- wiki https://wiki.seeedstudio.com/xiao_075inch_epaper_panel/
+- [Buienradar](https://www.buienradar.nl/) - Weather data provider
+- [ESPHome](https://esphome.io/) - ESP32 firmware framework
+- [Home Assistant](https://www.home-assistant.io/) - Home automation platform
+- [Waveshare](https://www.waveshare.com/) - E-paper display manufacturer
+- [Seeed Studio](https://www.seeedstudio.com/) - XIAO ESP32-C3 manufacturer
+
+## Support
+
+If you find this project helpful, consider:
+- ⭐ Starring the repository
+- 🐛 Reporting issues
+- 💡 Suggesting improvements

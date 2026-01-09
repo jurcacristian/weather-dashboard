@@ -1,0 +1,145 @@
+# =============================================================================
+# Buienradar Weather Station - Home Assistant Configuration
+# =============================================================================
+# Add this content to your existing configuration.yaml
+# Make sure to update your secrets.yaml with your coordinates
+# =============================================================================
+
+# Buienradar Rain Forecast API
+# This fetches detailed 5-minute precipitation forecast for the next 2 hours
+rest:
+  - resource_template: "https://gpsgadget.buienradar.nl/data/raintext?lat={{ states('input_text.buienradar_latitude') | default('52.37') }}&lon={{ states('input_text.buienradar_longitude') | default('4.29') }}"
+    scan_interval: 300
+    sensor:
+      - name: "Buienradar Rain Forecast Raw"
+        unique_id: "buienradar_rain_forecast_raw"
+        value_template: "{{ value }}"
+
+# Input helpers for location (optional - allows changing location without restart)
+input_text:
+  buienradar_latitude:
+    name: "Buienradar Latitude"
+    initial: !secret buienradar_latitude
+  buienradar_longitude:
+    name: "Buienradar Longitude"
+    initial: !secret buienradar_longitude
+
+# Template sensor that consolidates all weather data for the e-paper display
+template:
+  - sensor:
+      - name: "Buienradar Display Data"
+        unique_id: "buienradar_display_sensor_v1"
+        state: "{{ now().strftime('%Y-%m-%d %H:%M') }}"
+        attributes:
+          # ======================
+          # CURRENT CONDITIONS
+          # ======================
+          current_temperature: "{{ state_attr('weather.buienradar', 'temperature') | float(0) | round(1) }}"
+          
+          # Right pane - current readings (from sensors)
+          condition: "{{ states('sensor.condition') }}"
+          feel_temperature: "{{ states('sensor.feel_temperature') | float(0) | round(1) }}"
+          ground_temperature: "{{ states('sensor.ground_temperature') | float(0) | round(1) }}"
+          pressure: "{{ states('sensor.pressure') | float(0) | round(0) }}"
+          visibility: "{{ states('sensor.visibility') | float(0) | round(1) }}"
+          humidity: "{{ states('sensor.humidity') | float(0) | round(0) }}"
+          wind_speed: "{{ states('sensor.wind_speed') | float(0) | round(1) }}"
+          wind_force: "{{ states('sensor.wind_force_1d') }}"
+          wind_direction: "{{ states('sensor.wind_direction') }}"
+          wind_bearing: "{{ state_attr('weather.buienradar', 'wind_bearing') | int(0) }}"
+          
+          # ======================
+          # PRECIPITATION DATA
+          # ======================
+          precip_now: "{{ states('sensor.precipitation_intensity') | float(0) | round(2) }}"
+          precip_2hr: "{{ states('sensor.precipitation_forecast_total') | float(0) | round(2) }}"
+          
+          # Rain timing from API (next 2 hours)
+          # Parses the Buienradar API response to find when rain starts/ends
+          rain_next: >
+            {% set raw = states('sensor.buienradar_rain_forecast_raw') %}
+            {% if raw is none or raw == '' or raw == 'unknown' or raw == 'unavailable' %}
+              No data
+            {% else %}
+              {% set lines = raw.split('\n') | reject('eq', '') | list %}
+              {% set ns = namespace(rain_start=none, rain_end=none, in_rain=false) %}
+              {% for line in lines %}
+                {% set parts = line.split('|') %}
+                {% if parts | length == 2 %}
+                  {% set intensity = parts[0] | int(0) %}
+                  {% set time = parts[1] | trim %}
+                  {% if intensity > 10 and not ns.in_rain %}
+                    {% set ns.in_rain = true %}
+                    {% set ns.rain_start = time %}
+                  {% elif intensity <= 10 and ns.in_rain and ns.rain_end is none %}
+                    {% set ns.rain_end = time %}
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+              {% if ns.rain_start %}
+                {% if ns.rain_end %}
+                  {{ ns.rain_start }}-{{ ns.rain_end }}
+                {% else %}
+                  From {{ ns.rain_start }}
+                {% endif %}
+              {% else %}
+                No rain in next 2hrs
+              {% endif %}
+            {% endif %}
+          
+          # ======================
+          # TOMORROW (DAY 1)
+          # ======================
+          day1_high: "{{ states('sensor.temperature_1d') | float(0) | round(0) }}"
+          day1_low: "{{ states('sensor.minimum_temperature_1d') | float(0) | round(0) }}"
+          day1_rain: "{{ states('sensor.rainchance_1d') | float(0) | round(0) }}"
+          day1_sun: "{{ states('sensor.sunchance_1d') | float(0) | round(0) }}"
+          day1_condition: "{{ states('sensor.condition_1d') }}"
+          day1_full_condition: "{{ states('sensor.full_condition_1d') }}"
+          day1_name: >
+            {% set days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
+            {{ days[(now().weekday() + 1) % 7] }}
+          
+          # ======================
+          # DAY 2
+          # ======================
+          day2_high: "{{ states('sensor.temperature_2d') | float(0) | round(0) }}"
+          day2_low: "{{ states('sensor.minimum_temperature_2d') | float(0) | round(0) }}"
+          day2_rain: "{{ states('sensor.rainchance_2d') | float(0) | round(0) }}"
+          day2_condition: "{{ states('sensor.condition_2d') }}"
+          day2_name: >
+            {% set days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
+            {{ days[(now().weekday() + 2) % 7] }}
+          
+          # ======================
+          # DAY 3
+          # ======================
+          day3_high: "{{ states('sensor.temperature_3d') | float(0) | round(0) }}"
+          day3_low: "{{ states('sensor.minimum_temperature_3d') | float(0) | round(0) }}"
+          day3_rain: "{{ states('sensor.rainchance_3d') | float(0) | round(0) }}"
+          day3_condition: "{{ states('sensor.condition_3d') }}"
+          day3_name: >
+            {% set days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
+            {{ days[(now().weekday() + 3) % 7] }}
+          
+          # ======================
+          # DAY 4
+          # ======================
+          day4_high: "{{ states('sensor.temperature_4d') | float(0) | round(0) }}"
+          day4_low: "{{ states('sensor.minimum_temperature_4d') | float(0) | round(0) }}"
+          day4_rain: "{{ states('sensor.rainchance_4d') | float(0) | round(0) }}"
+          day4_condition: "{{ states('sensor.condition_4d') }}"
+          day4_name: >
+            {% set days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
+            {{ days[(now().weekday() + 4) % 7] }}
+          
+          # ======================
+          # DAY 5
+          # ======================
+          day5_high: "{{ states('sensor.temperature_5d') | float(0) | round(0) }}"
+          day5_low: "{{ states('sensor.minimum_temperature_5d') | float(0) | round(0) }}"
+          day5_rain: "{{ states('sensor.rainchance_5d') | float(0) | round(0) }}"
+          day5_condition: "{{ states('sensor.condition_5d') }}"
+          day5_name: >
+            {% set days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
+            {{ days[(now().weekday() + 5) % 7] }}
