@@ -144,22 +144,22 @@ display:
       
       if (id(precip_now).has_state()) {
         it.printf(precip_x, precip_y, id(font_small), TextAlign::TOP_LEFT, 
-                  "Precip Now: %.1f mm/h", id(precip_now).state);
+                  "Precipitations Now: %.1f mm/h", id(precip_now).state);
       }
       
       if (id(precip_2hr).has_state()) {
         it.printf(precip_x, precip_y + 26, id(font_small), TextAlign::TOP_LEFT, 
-                  "Precip 2hr: %.1f mm", id(precip_2hr).state);
+                  "Precipitations 2hr: %.1f mm", id(precip_2hr).state);
       }
       
       if (id(rain_next).has_state()) {
         std::string rain_text = id(rain_next).state;
         it.printf(precip_x, precip_y + 52, id(font_small), TextAlign::TOP_LEFT, 
-                  "Rain Next: %s", rain_text.c_str());
+                  "Next Rain: %s", rain_text.c_str());
         
         // Draw smiley face if no rain expected
         if (rain_text.find("No rain") != std::string::npos) {
-          int smiley_x = 340;
+          int smiley_x = 380;
           int smiley_y = precip_y + 64;
           it.circle(smiley_x, smiley_y, 10);
           it.filled_circle(smiley_x - 4, smiley_y - 3, 2);
@@ -197,7 +197,7 @@ display:
       
       // === RIGHT SIDE - Current readings ===
       int right_x_label = 420;
-      int right_x_value = 560;
+      int right_x_value = 640;
       int right_y_start = 10;
       int row_height = 28;
       
@@ -246,7 +246,7 @@ display:
         it.printf(right_x_value, right_y_start + row_height * 8, id(font_small), "%s", id(wind_direction).state.c_str());
       }
       
-      it.print(right_x_label, right_y_start + row_height * 9, id(font_small), "Wind Brng:");
+      it.print(right_x_label, right_y_start + row_height * 9, id(font_small), "Wind Bearing:");
       if (id(wind_bearing).has_state()) {
         it.printf(right_x_value, right_y_start + row_height * 9, id(font_small), "%.0f°", id(wind_bearing).state);
       }

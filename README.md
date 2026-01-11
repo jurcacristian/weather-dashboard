@@ -27,6 +27,7 @@ A battery-powered e-paper weather display using ESPHome and Home Assistant with 
 - [Waveshare E-Paper ESP32 Driver Board](https://www.waveshare.com/wiki/E-Paper_ESP32_Driver_Board)
 - [Waveshare 7.5" E-Paper HAT](https://www.waveshare.com/wiki/7.5inch_e-Paper_HAT_Manual)
 - [Seeed XIAO ESP32-C3](https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/)
+- [Seeed XIAO ESP32-C3](https://wiki.seeedstudio.com/xiao_075inch_epaper_panel/)
 
 ## Software Requirements
 
@@ -151,7 +152,7 @@ dns1: "192.168.1.1"
 │  Heavily clouded with rain          └─────────────────────────────┘ │
 │  Temp: 2°C  Low: 0°C                                                │
 │  Rain: 90%  Sun: 10%                   Sat    Sun    Mon    Tue     │
-│                                        3°/0°  -3°/-5° -6°/-13° 0°/-10° │
+│                                       3°/0°  3°/5° -6°/-3° 0°/-10°  │
 │                                        90%    70%    10%    50%     │
 ├─────────────────────────────────────────────────────────────────────┤
 │                                            Updated: 08/01 17:30     │
