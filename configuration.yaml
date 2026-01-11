@@ -35,7 +35,7 @@ template:
           # CURRENT CONDITIONS
           # ======================
           current_temperature: "{{ state_attr('weather.buienradar', 'temperature') | float(0) | round(1) }}"
-          
+
           # Right pane - current readings (from sensors)
           condition: "{{ states('sensor.condition') }}"
           feel_temperature: "{{ states('sensor.feel_temperature') | float(0) | round(1) }}"
@@ -47,13 +47,13 @@ template:
           wind_force: "{{ states('sensor.wind_force_1d') }}"
           wind_direction: "{{ states('sensor.wind_direction') }}"
           wind_bearing: "{{ state_attr('weather.buienradar', 'wind_bearing') | int(0) }}"
-          
+
           # ======================
           # PRECIPITATION DATA
           # ======================
           precip_now: "{{ states('sensor.precipitation_intensity') | float(0) | round(2) }}"
           precip_2hr: "{{ states('sensor.precipitation_forecast_total') | float(0) | round(2) }}"
-          
+
           # Rain timing from API (next 2 hours)
           # Parses the Buienradar API response to find when rain starts/ends
           rain_next: >
@@ -86,7 +86,7 @@ template:
                 No rain in next 2hrs
               {% endif %}
             {% endif %}
-          
+
           # ======================
           # TOMORROW (DAY 1)
           # ======================
@@ -99,7 +99,7 @@ template:
           day1_name: >
             {% set days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
             {{ days[(now().weekday() + 1) % 7] }}
-          
+
           # ======================
           # DAY 2
           # ======================
@@ -110,7 +110,7 @@ template:
           day2_name: >
             {% set days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
             {{ days[(now().weekday() + 2) % 7] }}
-          
+
           # ======================
           # DAY 3
           # ======================
@@ -121,7 +121,7 @@ template:
           day3_name: >
             {% set days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
             {{ days[(now().weekday() + 3) % 7] }}
-          
+
           # ======================
           # DAY 4
           # ======================
@@ -132,7 +132,7 @@ template:
           day4_name: >
             {% set days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
             {{ days[(now().weekday() + 4) % 7] }}
-          
+
           # ======================
           # DAY 5
           # ======================

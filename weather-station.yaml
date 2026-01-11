@@ -1,12 +1,6 @@
-# =============================================================================
-# Buienradar Weather Station - ESPHome Configuration
-# =============================================================================
-# Hardware: Seeed XIAO ESP32-C3 + Waveshare 7.5" E-Paper V2
-# =============================================================================
-
 esphome:
-  name: weather-station
-  friendly_name: Weather Station
+  name: xiao-seed
+  friendly_name: xiao-seed
   on_boot:
     priority: -100
     then:
@@ -32,7 +26,7 @@ esp32:
 
 logger:
   level: INFO
-  baud_rate: 0  # Disable UART logging to save power
+  baud_rate: 0
 
 api:
   encryption:
@@ -48,7 +42,7 @@ wifi:
   
   fast_connect: true
   power_save_mode: HIGH
-  output_power: 10dB  # Increase to 15-20dB if connection issues
+  output_power: 10dB
   
   manual_ip:
     static_ip: !secret static_ip
@@ -65,13 +59,6 @@ time:
 deep_sleep:
   id: deep_sleep_1
 
-# =============================================================================
-# POWER MANAGEMENT - Sleep Schedule
-# =============================================================================
-# 07:30-09:00: Every 15 minutes (morning rush)
-# 09:00-23:00: Every hour (daytime)
-# 23:00-07:30: Deep sleep (night)
-# =============================================================================
 script:
   - id: enter_sleep
     then:
@@ -110,9 +97,6 @@ script:
           id(deep_sleep_1).set_sleep_duration(sleep_minutes * 60 * 1000);
       - deep_sleep.enter: deep_sleep_1
 
-# =============================================================================
-# DISPLAY HARDWARE
-# =============================================================================
 spi:
   clk_pin: GPIO8
   mosi_pin: GPIO10
@@ -157,7 +141,6 @@ display:
         it.printf(precip_x, precip_y + 52, id(font_small), TextAlign::TOP_LEFT, 
                   "Next Rain: %s", rain_text.c_str());
         
-        // Draw smiley face if no rain expected
         if (rain_text.find("No rain") != std::string::npos) {
           int smiley_x = 380;
           int smiley_y = precip_y + 64;
@@ -170,34 +153,37 @@ display:
         }
       }
       
-      // === TOMORROW SECTION ===
+      // === TOMORROW SECTION (aligned with 4-day forecast) ===
       int tom_x = 30;
-      int tom_y = 300;
+      int tom_y = 340;  // Aligned with 4-day forecast
       
       if (id(day1_name).has_state()) {
         it.printf(tom_x, tom_y, id(font_medium), TextAlign::TOP_LEFT, 
                   "Tomorrow (%s)", id(day1_name).state.c_str());
       }
       
-      if (id(day1_full_condition).has_state()) {
-        std::string cond = id(day1_full_condition).state;
-        if (cond.length() > 32) cond = cond.substr(0, 32) + "...";
-        it.print(tom_x, tom_y + 35, id(font_small), TextAlign::TOP_LEFT, cond.c_str());
-      }
-      
+      // Temperature line
       if (id(day1_high).has_state() && id(day1_low).has_state()) {
-        it.printf(tom_x, tom_y + 65, id(font_small), TextAlign::TOP_LEFT, 
+        it.printf(tom_x, tom_y + 35, id(font_small), TextAlign::TOP_LEFT, 
                   "Temp: %.0f°C  Low: %.0f°C", id(day1_high).state, id(day1_low).state);
       }
       
+      // Rain/Sun line
       if (id(day1_rain).has_state() && id(day1_sun).has_state()) {
-        it.printf(tom_x, tom_y + 93, id(font_small), TextAlign::TOP_LEFT, 
+        it.printf(tom_x, tom_y + 63, id(font_small), TextAlign::TOP_LEFT, 
                   "Rain: %.0f%%  Sun: %.0f%%", id(day1_rain).state, id(day1_sun).state);
+      }
+      
+      // Full condition - positioned below 4-day forecast to avoid overlap
+      if (id(day1_full_condition).has_state()) {
+        std::string cond = id(day1_full_condition).state;
+        // No truncation - display full text below the forecast
+        it.print(tom_x, tom_y + 91, id(font_small), TextAlign::TOP_LEFT, cond.c_str());
       }
       
       // === RIGHT SIDE - Current readings ===
       int right_x_label = 420;
-      int right_x_value = 640;
+      int right_x_value = 590;
       int right_y_start = 10;
       int row_height = 28;
       
@@ -236,19 +222,25 @@ display:
         it.printf(right_x_value, right_y_start + row_height * 6, id(font_small), "%.1f km/h", id(wind_speed).state);
       }
       
-      it.print(right_x_label, right_y_start + row_height * 7, id(font_small), "Wind Force:");
-      if (id(wind_force).has_state()) {
-        it.printf(right_x_value, right_y_start + row_height * 7, id(font_small), "%s Bft", id(wind_force).state.c_str());
-      }
-      
-      it.print(right_x_label, right_y_start + row_height * 8, id(font_small), "Wind Dir:");
+      it.print(right_x_label, right_y_start + row_height * 7, id(font_small), "Wind Dir:");
       if (id(wind_direction).has_state()) {
-        it.printf(right_x_value, right_y_start + row_height * 8, id(font_small), "%s", id(wind_direction).state.c_str());
+        it.printf(right_x_value, right_y_start + row_height * 7, id(font_small), "%s", id(wind_direction).state.c_str());
       }
       
-      it.print(right_x_label, right_y_start + row_height * 9, id(font_small), "Wind Bearing:");
-      if (id(wind_bearing).has_state()) {
-        it.printf(right_x_value, right_y_start + row_height * 9, id(font_small), "%.0f°", id(wind_bearing).state);
+      // === OpenUV DATA (replacing Wind Bearing) ===
+      it.print(right_x_label, right_y_start + row_height * 8, id(font_small), "Ozone Level:");
+      if (id(ozone_level).has_state()) {
+        it.printf(right_x_value, right_y_start + row_height * 8, id(font_small), "%.0f DU", id(ozone_level).state);
+      }
+      
+      it.print(right_x_label, right_y_start + row_height * 9, id(font_small), "UV Index:");
+      if (id(uv_index).has_state()) {
+        it.printf(right_x_value, right_y_start + row_height * 9, id(font_small), "%.1f", id(uv_index).state);
+      }
+      
+      it.print(right_x_label, right_y_start + row_height * 10, id(font_small), "UV Level:");
+      if (id(uv_level).has_state()) {
+        it.printf(right_x_value, right_y_start + row_height * 10, id(font_small), "%s", id(uv_level).state.c_str());
       }
       
       // === 4-DAY FORECAST ===
@@ -307,9 +299,6 @@ display:
       it.printf(795, 475, id(font_tiny), TextAlign::BOTTOM_RIGHT, 
                 "Updated: %s", id(homeassistant_time).now().strftime("%d/%m %H:%M").c_str());
 
-# =============================================================================
-# FONTS
-# =============================================================================
 font:
   - file: 
       type: gfonts
@@ -339,9 +328,6 @@ font:
     id: font_xlarge
     size: 160
 
-# =============================================================================
-# SENSORS - All from sensor.buienradar_display
-# =============================================================================
 sensor:
   - platform: homeassistant
     id: current_temperature
@@ -499,6 +485,17 @@ sensor:
     attribute: day5_rain
     internal: true
 
+  # === OpenUV Sensors ===
+  - platform: homeassistant
+    id: ozone_level
+    entity_id: sensor.openuv_current_ozone_level
+    internal: true
+
+  - platform: homeassistant
+    id: uv_index
+    entity_id: sensor.openuv_current_uv_index
+    internal: true
+
 text_sensor:
   - platform: homeassistant
     id: condition
@@ -558,4 +555,10 @@ text_sensor:
     id: day5_name
     entity_id: sensor.buienradar_display
     attribute: day5_name
+    internal: true
+
+  # === OpenUV Text Sensor ===
+  - platform: homeassistant
+    id: uv_level
+    entity_id: sensor.openuv_current_uv_level
     internal: true
